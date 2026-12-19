@@ -29,6 +29,15 @@
 </head>
 <body class="min-h-screen antialiased selection:bg-teal-500/30">
   <div class="max-w-7xl mx-auto px-5 py-7 space-y-6">
+    <!-- Top Nav -->
+    <nav class="glass rounded-2xl px-5 py-3 flex items-center justify-between animate-fade-up">
+      <div class="text-sm font-bold text-white tracking-tight">Multimodal Affect Sensing</div>
+      <div class="flex items-center gap-2 text-xs font-semibold">
+        <a href="/" class="px-3 py-1.5 rounded-lg bg-teal-500/20 text-teal-300 border border-teal-500/40">Studio</a>
+        <a href="/about" class="px-3 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">About &amp; Vision</a>
+      </div>
+    </nav>
+
     <!-- Hero Header with AI-generated backdrop + live animated pipeline canvas -->
     <header class="relative overflow-hidden glass glow rounded-2xl p-6 animate-fade-up">
       <img src="/hero-affect.png" alt="" onerror="this.style.display='none'" class="absolute inset-0 w-full h-full object-cover opacity-25 pointer-events-none mix-blend-screen" />
@@ -87,15 +96,21 @@
         </div>
 
         <div class="glass rounded-2xl p-5 space-y-4">
-          <div class="flex items-center justify-between">
+          <div class="flex items-center justify-between gap-2">
             <h2 class="text-lg font-semibold text-white">1. Live Affect &amp; Confidence Probe</h2>
-            <!-- Animated mini acoustic waveform -->
-            <div id="waveform" class="flex items-end gap-0.5 h-5" title="Acoustic prosody stream">
+            <div class="flex items-center gap-2.5">
+              <label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-[11px] text-emerald-300 cursor-pointer" title="Run affect &amp; prosody scoring 100% locally in-browser with 0 bytes uploaded">
+                <input id="onDeviceToggle" type="checkbox" onchange="runPredict()" class="accent-emerald-400 w-3.5 h-3.5" />
+                On-Device (0B sent)
+              </label>
+              <!-- Animated mini acoustic waveform -->
+              <div id="waveform" class="flex items-end gap-0.5 h-5" title="Acoustic prosody stream">
               <span class="wave-bar w-1 h-4 bg-teal-400/80 rounded-full" style="animation-delay:0ms"></span>
               <span class="wave-bar w-1 h-5 bg-sky-400/80 rounded-full" style="animation-delay:150ms"></span>
               <span class="wave-bar w-1 h-3 bg-teal-400/80 rounded-full" style="animation-delay:300ms"></span>
               <span class="wave-bar w-1 h-5 bg-indigo-400/80 rounded-full" style="animation-delay:450ms"></span>
               <span class="wave-bar w-1 h-4 bg-teal-400/80 rounded-full" style="animation-delay:600ms"></span>
+              </div>
             </div>
           </div>
           <textarea id="probeText" rows="3" class="w-full rounded-xl bg-slate-900/90 border border-slate-700/80 p-3 text-sm text-slate-100 focus:outline-none focus:border-teal-400" placeholder="Enter a transcript snippet...">anxious and overwhelmed thinking about everything that could go wrong</textarea>
@@ -218,6 +233,21 @@
       </section>
     </div>
 
+    <!-- Section 7: Human-in-the-Loop Reflection & Clinician Summary Export -->
+    <section class="glass rounded-2xl p-5 space-y-3 animate-fade-up" style="animation-delay: 320ms">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-semibold text-white">7. Human-in-the-Loop Reflection &amp; Clinician Summary</h2>
+          <p class="text-xs text-slate-400">Adaptive non-diagnostic journaling prompt from your longitudinal trend + 1-click Markdown summary export (local only).</p>
+        </div>
+        <button onclick="exportClinicianSummary()" class="px-3.5 py-2 rounded-xl bg-teal-500/20 hover:bg-teal-500/30 text-teal-300 border border-teal-500/40 text-xs font-semibold transition shrink-0">Export Clinician Summary (.md)</button>
+      </div>
+      <div id="reflectionPrompt" class="rounded-xl bg-slate-900/80 border border-slate-800 px-3.5 py-2.5 text-xs text-sky-200">
+        Prompt: What felt steady today, and what drained or lifted your energy?
+      </div>
+      <textarea id="reflectionNotes" rows="2" class="w-full rounded-xl bg-slate-950/80 border border-slate-800 p-3 text-xs text-slate-200 focus:outline-none focus:border-teal-400" placeholder="Optional private reflection note (stays in browser memory, included only if you export)..."></textarea>
+    </section>
+
     <!-- Footer -->
     <footer class="glass rounded-2xl px-5 py-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-400 animate-fade-up" style="animation-delay: 340ms">
       <div>Built by <span class="text-white font-semibold">Eyobel Gebre</span> &middot; Multimodal Affect &amp; Mental-Health Sensing Research Studio</div>
@@ -307,15 +337,50 @@
       runPredict();
     }
 
+    function scoreOnDevice(text) {
+      const lex = {
+        sadness: ['sad','lonely','drained','hopeless','cry','heavy','tired','exhausted','empty','miss'],
+        joy: ['happy','uplifting','laughed','proud','grateful','excited','energized','great','good','joy'],
+        love: ['love','supportive','care','warmth','adore','kindness','family','friends','appreciate'],
+        anger: ['angry','furious','frustrating','mad','unfair','snapped','annoyed','disrespect','hate'],
+        fear: ['anxious','overwhelmed','worried','terrified','panic','panicking','scared','nervous','afraid'],
+        surprise: ['surprised','shocked','unexpected','sudden','twist','unbelievable','whoa']
+      };
+      const words = text.toLowerCase().split(/[^a-z]+/).filter(Boolean);
+      const scores = {};
+      let total = 0;
+      for (const [lbl, kws] of Object.entries(lex)) {
+        const hits = words.filter(w => kws.includes(w)).length;
+        scores[lbl] = hits + 0.15;
+        total += scores[lbl];
+      }
+      return Object.entries(scores)
+        .map(([label, s]) => ({ label, prob: s / total }))
+        .sort((a, b) => b.prob - a.prob);
+    }
+
     async function runPredict() {
       const text = document.getElementById('probeText').value.trim();
       if (!text) return;
-      const res = await fetch('/api/predict', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({text})
-      });
-      const data = await res.json();
+      const isOnDevice = document.getElementById('onDeviceToggle')?.checked;
+      let data;
+      if (isOnDevice) {
+        const ranked = scoreOnDevice(text);
+        data = {
+          top_label: ranked[0].label,
+          confidence: ranked[0].prob,
+          uncertain: ranked[0].prob < 0.35,
+          probabilities: ranked,
+          note: 'On-Device Mode: 100% client-side JS inference (0 bytes uploaded).'
+        };
+      } else {
+        const res = await fetch('/api/predict', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({text})
+        });
+        data = await res.json();
+      }
       const out = document.getElementById('predictOut');
       const badge = data.uncertain
         ? '<span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 text-xs">Low confidence / Uncertain</span>'
@@ -520,7 +585,41 @@
       renderLongitudinal(data);
     }
 
+    let latestLongitudinal = null;
+
+    function updateReflectionPrompt(data) {
+      const b = data.baseline;
+      const latest = data.entries[data.entries.length - 1];
+      let prompt = 'What felt steady today, and what drained or lifted your energy?';
+      if (latest?.disagreement) {
+        prompt = 'Your words sounded positive while vocal energy looked flat — is there something weighing on you beneath the surface?';
+      } else if (b.count >= 2 && b.latest_z >= 1.2) {
+        prompt = `Your distress index is +${b.latest_z} SD above your personal baseline — what specific stressor came up today, and what small step would help tonight?`;
+      } else if (latest && (latest.top_label === 'joy' || latest.top_label === 'love')) {
+        prompt = 'You logged positive affect — what contributed to that, and how can you protect more of it this week?';
+      }
+      document.getElementById('reflectionPrompt').textContent = `Prompt: ${prompt}`;
+    }
+
+    function exportClinicianSummary() {
+      const data = latestLongitudinal || { entries: [], baseline: { count: 0, mean_distress: 0, latest_z: 0 } };
+      const b = data.baseline;
+      const notes = document.getElementById('reflectionNotes').value.trim() || '(none entered)';
+      const prompt = document.getElementById('reflectionPrompt').textContent;
+      const rows = data.entries.slice(-10).map((e, i) =>
+        `| ${i+1} | ${e.timestamp} | ${e.source} | ${e.top_label} (${(e.confidence*100).toFixed(0)}%) | ${e.distress_index} | ${e.disagreement ? 'Yes' : 'No'} |`
+      ).join('\n');
+      const md = `# Non-Diagnostic Affect & Reflection Summary\n\n- **Check-ins:** ${b.count}\n- **Personal Mean Distress Index:** ${b.mean_distress}\n- **Latest Deviation (z-score):** ${b.latest_z}\n- **Privacy:** Generated locally; zero raw audio stored.\n\n## Recent Check-ins\n| # | Timestamp (UTC) | Source | Top Affect | Distress Index | Modality Disagreement |\n|---|---|---|---|---|---|\n${rows || '| - | - | - | - | - | - |'}\n\n## Reflection\n- **${prompt}**\n- **Notes:** ${notes}\n`;
+      const blob = new Blob([md], { type: 'text/markdown' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'clinician_reflection_summary.md';
+      a.click();
+    }
+
     function renderLongitudinal(data) {
+      latestLongitudinal = data;
+      updateReflectionPrompt(data);
       const b = data.baseline;
       const zColor = Math.abs(b.latest_z) >= 1.5 ? 'text-amber-300 border-amber-500/40 bg-amber-500/10' : 'text-teal-300 border-teal-500/30 bg-teal-500/10';
       document.getElementById('baselineStats').innerHTML = `

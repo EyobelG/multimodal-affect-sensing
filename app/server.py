@@ -212,6 +212,11 @@ def index() -> str:
     return (Path(__file__).parent / "index.html").read_text(encoding="utf-8")
 
 
+@app.get("/about", response_class=HTMLResponse)
+def about() -> str:
+    return (Path(__file__).parent / "about.html").read_text(encoding="utf-8")
+
+
 @app.get("/hero-affect.png")
 def hero_image() -> FileResponse:
     return FileResponse(Path(__file__).parent / "hero-affect.png", media_type="image/png")

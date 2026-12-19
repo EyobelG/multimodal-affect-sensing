@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>About &amp; Vision — Multimodal Affect &amp; Mental-Health Sensing</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: radial-gradient(circle at top left, #0f172a, #020617 65%);
+      color: #e2e8f0;
+    }
+    h1, h2, h3 { font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; letter-spacing: -0.02em; }
+    code, pre, .font-mono { font-family: 'JetBrains Mono', ui-monospace, monospace !important; }
+    .glass { background: rgba(15, 23, 42, 0.72); backdrop-filter: blur(16px); border: 1px solid rgba(148, 163, 184, 0.16); }
+    .glow { box-shadow: 0 0 40px rgba(20, 184, 166, 0.14); }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-teal-500/30">
+  <div class="max-w-5xl mx-auto px-5 py-7 space-y-6">
+    <!-- Nav -->
+    <nav class="glass rounded-2xl px-5 py-3 flex items-center justify-between">
+      <div class="text-sm font-bold text-white tracking-tight">Multimodal Affect Sensing</div>
+      <div class="flex items-center gap-2 text-xs font-semibold">
+        <a href="/" class="px-3 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">Studio</a>
+        <a href="/about" class="px-3 py-1.5 rounded-lg bg-teal-500/20 text-teal-300 border border-teal-500/40">About &amp; Vision</a>
+      </div>
+    </nav>
+
+    <!-- Hero -->
+    <header class="relative overflow-hidden glass glow rounded-2xl p-7">
+      <img src="/hero-affect.png" alt="" onerror="this.style.display='none'" class="absolute inset-0 w-full h-full object-cover opacity-20 pointer-events-none mix-blend-screen" />
+      <div class="relative z-10 space-y-2">
+        <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-teal-500/20 text-teal-300 border border-teal-500/35">Why I Built This</span>
+        <h1 class="text-2xl md:text-3xl font-bold text-white">Bridging ML Rigor &amp; Real-World Mental-Health Utility</h1>
+        <p class="text-sm text-slate-300 max-w-3xl leading-relaxed">
+          Most academic emotion-recognition models look impressive on random train/test splits and fall apart in real life. I built this studio to practice and demonstrate the engineering guards required before affective AI can ever be trustworthy around real people.
+        </p>
+      </div>
+    </header>
+
+    <!-- Core Reasoning -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+      <section class="glass rounded-2xl p-5 space-y-2.5">
+        <h2 class="text-lg font-semibold text-teal-300">1. Why Speaker-Disjoint Splits Matter</h2>
+        <p class="text-sm text-slate-300 leading-relaxed">
+          If the same speaker appears in both training and validation folds, a model can memorize vocal timbre or phrasing habits instead of learning genuine affect cues. Every CV experiment here enforces <code>StratifiedGroupKFold</code> with an explicit <code>assert_no_group_leakage()</code> guard.
+        </p>
+      </section>
+
+      <section class="glass rounded-2xl p-5 space-y-2.5">
+        <h2 class="text-lg font-semibold text-sky-300">2. Why Calibration Beats Raw Accuracy</h2>
+        <p class="text-sm text-slate-300 leading-relaxed">
+          In sensitive domains, an overconfident wrong prediction is worse than saying "I'm not sure." Post-hoc temperature scaling cut Expected Calibration Error (ECE) on <code>dair-ai/emotion</code> by 10&times; (<code>0.207 &rarr; 0.020</code>), and modality-disagreement checks flag when words and vocal tone conflict.
+        </p>
+      </section>
+
+      <section class="glass rounded-2xl p-5 space-y-2.5">
+        <h2 class="text-lg font-semibold text-indigo-300">3. Personal Baselines Over Population Norms</h2>
+        <p class="text-sm text-slate-300 leading-relaxed">
+          What looks like low energy for one person is completely normal for another. Instead of judging a single turn in isolation, the longitudinal tracker stores anonymized summary vectors (no raw audio) and measures within-person z-score deviations over time.
+        </p>
+      </section>
+
+      <section class="glass rounded-2xl p-5 space-y-2.5">
+        <h2 class="text-lg font-semibold text-amber-300">4. Strict Non-Diagnostic Boundary</h2>
+        <p class="text-sm text-slate-300 leading-relaxed">
+          AI systems should never replace clinicians or hand out medical diagnoses. This project is designed strictly as a transparent, research-grade decision-support and self-reflection benchmark—paired with Gemini Live API for natural, empathetic voice interaction.
+        </p>
+      </section>
+    </div>
+
+    <!-- What's Built & Next -->
+    <section class="glass rounded-2xl p-6 space-y-3">
+      <h2 class="text-xl font-bold text-white">Key Capabilities &amp; Research Roadmap</h2>
+      <ul class="space-y-2 text-sm text-slate-300 list-disc pl-5">
+        <li><strong>Multi-speaker audio+text benchmarks:</strong> Includes speaker-disjoint <code>wav2vec2</code> + <code>XGBoost</code> / <code>LogisticRegression</code> benchmarking on <code>CREMA-D</code> (91 speakers) via <code>scripts/run_crema_d_benchmark.py</code> and Tufts HPC SLURM scripts (<code>scripts/submit_tufts_hpc.sh</code>).</li>
+        <li><strong>On-device privacy-preserving mode:</strong> Toggle <code>On-Device (0B sent)</code> in the Studio to run affect scoring locally in-browser with zero bytes uploaded.</li>
+        <li><strong>Human-in-the-loop reflection:</strong> Connects longitudinal mood/prosody z-scores and modality-disagreement signals to adaptive journaling prompts and 1-click exportable Markdown clinician summaries (<code>clinician_reflection_summary.md</code>).</li>
+      </ul>
+    </section>
+
+    <!-- Footer -->
+    <footer class="glass rounded-2xl px-5 py-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-400">
+      <div>Built by <span class="text-white font-semibold">Eyobel Gebre</span> &middot; Multimodal Affect &amp; Mental-Health Sensing Research Studio</div>
+      <div class="flex items-center gap-4 font-mono">
+        <a href="https://github.com/EyobelG/multimodal-affect-sensing" target="_blank" rel="noopener noreferrer" class="text-teal-300 hover:text-teal-200 underline underline-offset-4">GitHub Repo</a>
+        <a href="https://eyobel-portfolio-xq4u.vercel.app/" target="_blank" rel="noopener noreferrer" class="text-sky-300 hover:text-sky-200 underline underline-offset-4">Portfolio</a>
+      </div>
+    </footer>
+  </div>
+</body>
+</html>

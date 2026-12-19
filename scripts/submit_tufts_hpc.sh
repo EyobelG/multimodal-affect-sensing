@@ -27,3 +27,9 @@ python3 scripts/run_ensemble.py \
   --dataset dair-ai/emotion \
   --epochs 3 \
   --max-samples 16000
+
+echo "3) Speaker-disjoint wav2vec2 benchmark on CREMA-D (91 speakers)..."
+python3 scripts/run_crema_d_benchmark.py \
+  --dataset AbstractTTS/CREMA-D \
+  --max-samples 7442 \
+  --n-splits 5
