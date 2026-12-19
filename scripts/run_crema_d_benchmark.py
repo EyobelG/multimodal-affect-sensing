@@ -59,7 +59,7 @@ def main() -> None:
         lr.fit(emb[tr], labels[tr])
         oof_logreg[va] = lr.predict_proba(emb[va])
 
-        xgb = XGBClassifier(n_estimators=150, max_depth=4, learning_rate=0.05, eval_metric="mlogloss", random_state=42)
+        xgb = XGBClassifier(n_estimators=150, max_depth=4, learning_rate=0.05, device="cpu", tree_method="hist", eval_metric="mlogloss", random_state=42)
         xgb.fit(emb[tr], labels[tr])
         oof_xgb[va] = xgb.predict_proba(emb[va])
 
