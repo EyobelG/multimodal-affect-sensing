@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "multimodal-affect-sensing"
+version = "0.1.0"
+description = "Leakage-free text, audio, and multimodal affect/mental-health sensing baselines using Hugging Face, DeBERTa-v3, wav2vec2, and XGBoost."
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
