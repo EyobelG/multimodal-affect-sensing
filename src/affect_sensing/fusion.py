@@ -7,11 +7,49 @@ from typing import Any
 import numpy as np
 import torch
 import torch.nn as nn
+from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.linear_model import LogisticRegression
 from xgboost import XGBClassifier
+from xgboost.core import XGBoostError
 
 from affect_sensing.metrics import compute_classification_metrics
 from affect_sensing.splits import iter_group_folds
+
+
+def _fit_predict_gbdt(
+    x_train: np.ndarray,
+    y_train: np.ndarray,
+    x_val: np.ndarray,
+    *,
+    n_estimators: int,
+    max_depth: int,
+    learning_rate: float,
+    n_classes: int,
+    seed: int,
+) -> np.ndarray:
+    """Fit XGBoost on CPU and fall back to sklearn HistGradientBoosting on CUDA-driver errors."""
+    try:
+        clf = XGBClassifier(
+            n_estimators=n_estimators,
+            max_depth=max_depth,
+            learning_rate=learning_rate,
+            tree_method="hist",
+            n_jobs=1,
+            device="cpu",
+            eval_metric="mlogloss" if n_classes > 2 else "logloss",
+            random_state=seed,
+        )
+        clf.fit(x_train, y_train)
+        return clf.predict_proba(x_val)
+    except XGBoostError:
+        fallback = HistGradientBoostingClassifier(
+            max_iter=n_estimators,
+            max_depth=max_depth,
+            learning_rate=learning_rate,
+            random_state=seed,
+        )
+        fallback.fit(x_train, y_train)
+        return fallback.predict_proba(x_val)
 
 
 class JointFusionMLP(nn.Module):
@@ -91,19 +129,17 @@ def run_ablation_cv(
         clf_a.fit(audio_emb[train_idx], y_arr[train_idx])
         oof["audio_only"][val_idx] = clf_a.predict_proba(audio_emb[val_idx])
 
-        # Late fusion (XGBoost over concatenated modality features)
-        xgb = XGBClassifier(
+        # Late fusion (XGBoost over concatenated modality features, with CPU HistGB fallback)
+        oof["late_fusion_xgb"][val_idx] = _fit_predict_gbdt(
+            joint_emb[train_idx],
+            y_arr[train_idx],
+            joint_emb[val_idx],
             n_estimators=80,
             max_depth=4,
             learning_rate=0.08,
-            tree_method="hist",
-            n_jobs=1,
-            device="cpu",
-            eval_metric="mlogloss" if n_classes > 2 else "logloss",
-            random_state=seed,
+            n_classes=n_classes,
+            seed=seed,
         )
-        xgb.fit(joint_emb[train_idx], y_arr[train_idx])
-        oof["late_fusion_xgb"][val_idx] = xgb.predict_proba(joint_emb[val_idx])
 
         # Joint MLP
         oof["joint_mlp"][val_idx] = _train_joint_mlp(
@@ -169,18 +205,16 @@ def evaluate_multi_model_ensemble(
         meta_lr.fit(stacked_features[train_idx], y_arr[train_idx])
         oof_logreg[val_idx] = meta_lr.predict_proba(stacked_features[val_idx])
 
-        meta_xgb = XGBClassifier(
+        oof_xgb[val_idx] = _fit_predict_gbdt(
+            stacked_features[train_idx],
+            y_arr[train_idx],
+            stacked_features[val_idx],
             n_estimators=60,
             max_depth=3,
             learning_rate=0.08,
-            tree_method="hist",
-            n_jobs=1,
-            device="cpu",
-            eval_metric="mlogloss" if n_classes > 2 else "logloss",
-            random_state=seed,
+            n_classes=n_classes,
+            seed=seed,
         )
-        meta_xgb.fit(stacked_features[train_idx], y_arr[train_idx])
-        oof_xgb[val_idx] = meta_xgb.predict_proba(stacked_features[val_idx])
 
     results = {name: compute_classification_metrics(y_arr, probs) for name, probs in finite_models.items()}
     for name in skipped:
