@@ -213,7 +213,10 @@
             <h2 class="text-lg font-semibold text-white">5. Longitudinal Personal Baseline</h2>
             <p class="text-xs text-slate-400">Within-person distress index trend (zero raw audio stored; z-score vs. personal mean).</p>
           </div>
-          <button onclick="clearLongitudinal()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs border border-slate-700">Reset</button>
+          <div class="flex gap-2 shrink-0">
+            <button onclick="loadDemoTrajectory()" class="px-2.5 py-1 rounded-lg bg-teal-500/20 hover:bg-teal-500/30 text-teal-300 border border-teal-500/40 text-xs font-semibold">Load 5-Day Demo</button>
+            <button onclick="clearLongitudinal()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs border border-slate-700">Reset</button>
+          </div>
         </div>
         <div id="baselineStats" class="flex flex-wrap gap-2 text-xs font-mono"></div>
         <div class="bg-slate-900/50 rounded-xl p-3 border border-slate-800">
@@ -581,6 +584,12 @@
 
     async function clearLongitudinal() {
       const res = await fetch('/api/longitudinal', { method: 'DELETE' });
+      const data = await res.json();
+      renderLongitudinal(data);
+    }
+
+    async function loadDemoTrajectory() {
+      const res = await fetch('/api/longitudinal/demo', { method: 'POST' });
       const data = await res.json();
       renderLongitudinal(data);
     }

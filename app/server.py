@@ -245,6 +245,19 @@ def clear_longitudinal() -> dict[str, Any]:
     return longitudinal_summary()
 
 
+@app.post("/api/longitudinal/demo")
+def seed_longitudinal_demo() -> dict[str, Any]:
+    demo_entries = [
+        {"timestamp": "2026-12-15 09:30:00", "source": "voice", "top_label": "joy", "confidence": 0.78, "distress_index": 0.14, "rms_db": -22.4, "energy_std": 0.032, "disagreement": False},
+        {"timestamp": "2026-12-16 10:15:00", "source": "text", "top_label": "joy", "confidence": 0.71, "distress_index": 0.19, "rms_db": None, "energy_std": None, "disagreement": False},
+        {"timestamp": "2026-12-17 18:40:00", "source": "voice", "top_label": "sadness", "confidence": 0.62, "distress_index": 0.58, "rms_db": -36.2, "energy_std": 0.011, "disagreement": False},
+        {"timestamp": "2026-12-18 21:10:00", "source": "voice", "top_label": "joy", "confidence": 0.56, "distress_index": 0.34, "rms_db": -37.8, "energy_std": 0.009, "disagreement": True},
+        {"timestamp": "2026-12-19 14:20:00", "source": "voice", "top_label": "fear", "confidence": 0.84, "distress_index": 0.88, "rms_db": -19.5, "energy_std": 0.054, "disagreement": False},
+    ]
+    _save_longitudinal(demo_entries)
+    return longitudinal_summary()
+
+
 @app.post("/api/predict")
 def predict_affect(req: PredictRequest) -> dict[str, Any]:
     ranked = score_text_calibrated(req.text)
