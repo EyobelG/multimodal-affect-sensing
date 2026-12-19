@@ -10,14 +10,14 @@ from pathlib import Path
 import numpy as np
 from datasets import load_dataset
 from sklearn.linear_model import LogisticRegression
-from xgboost import XGBClassifier
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC_DIR = ROOT / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
-from affect_sensing.audio_encoder import extract_wav2vec2_embeddings  # noqa: E402
+from affect_sensing.audio_encoder import extract_audio_embeddings  # noqa: E402
+from affect_sensing.fusion import _fit_predict_gbdt  # noqa: E402
 from affect_sensing.metrics import compute_classification_metrics, fit_temperature_scaling, apply_temperature_scaling  # noqa: E402
 from affect_sensing.splits import assert_no_group_leakage, iter_group_folds  # noqa: E402
 
@@ -48,7 +48,7 @@ def main() -> None:
     else:
         groups = np.arange(len(labels)) // 5
 
-    emb = extract_wav2vec2_embeddings(waveforms, sample_rate=sample_rate, model_name=args.model)
+    emb = extract_audio_embeddings(waveforms, sampling_rate=sample_rate, model_name=args.model)
     n_classes = len(uniq)
     oof_logreg = np.zeros((len(labels), n_classes), dtype=float)
     oof_xgb = np.zeros((len(labels), n_classes), dtype=float)
@@ -59,9 +59,16 @@ def main() -> None:
         lr.fit(emb[tr], labels[tr])
         oof_logreg[va] = lr.predict_proba(emb[va])
 
-        xgb = XGBClassifier(n_estimators=150, max_depth=4, learning_rate=0.05, device="cpu", tree_method="hist", eval_metric="mlogloss", random_state=42)
-        xgb.fit(emb[tr], labels[tr])
-        oof_xgb[va] = xgb.predict_proba(emb[va])
+        oof_xgb[va] = _fit_predict_gbdt(
+            emb[tr],
+            labels[tr],
+            emb[va],
+            n_estimators=150,
+            max_depth=4,
+            learning_rate=0.05,
+            n_classes=n_classes,
+            seed=42,
+        )
 
     t_xgb, _ = fit_temperature_scaling(labels, oof_xgb)
     results = {
